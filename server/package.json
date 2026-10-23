@@ -2,10 +2,11 @@
   "name": "server",
   "version": "1.0.0",
   "description": "",
-  "main": "src/index.js",
+    "main": "SRC/index.js",
   "scripts": {
-    "start": "nodemon src/index.js",
-    "dev": "nodemon src/index.js"
+
+"start": "node SRC/index.js",
+"dev": "nodemon SRC/index.js"
   },
   "keywords": [],
   "author": "",
