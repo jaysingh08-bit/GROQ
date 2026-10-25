@@ -18,7 +18,7 @@ const mentorRoutes = require("./routes/mentor");
 const app = express();
 
 // Middleware
-const cors = require("cors");
+
 
 const allowedOrigins = [
   "http://localhost:3000",
