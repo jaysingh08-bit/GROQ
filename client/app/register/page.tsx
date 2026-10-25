@@ -2,6 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
+const API_URL =
+  process.env.NEXT_PUBLIC_API_URL ||
+  "http://localhost:5000";
 
 export default function Register() {
   const [name, setName] = useState("");
@@ -13,7 +16,7 @@ export default function Register() {
 
     try {
       const response = await fetch(
-        "http://localhost:5000/api/auth/register",
+        `${API_URL}/api/auth/register`,
         {
           method: "POST",
           headers: {
