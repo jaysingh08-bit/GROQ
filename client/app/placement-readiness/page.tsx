@@ -27,7 +27,7 @@ const [fetching, setFetching] = useState(true);
 const [error, setError] = useState("");
 const [notice, setNotice] = useState("");
 
-const api = "http://localhost:5000/api/placement-readiness";
+const api = `${API_URL}/api/placement-readiness`;
 
 useEffect(() => {
 const token = localStorage.getItem("token");

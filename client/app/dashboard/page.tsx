@@ -2,7 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-
+const API_URL =
+  process.env.NEXT_PUBLIC_API_URL ||
+  "http://localhost:5000";
+  
 type Interview = {
   _id: string;
   title: string;
@@ -83,8 +86,7 @@ export default function DashboardPage() {
         return;
       }
 
-      const response = await fetch(
-        "http://localhost:5000/api/interview/",
+      const response = await fetch(`${API_URL}/api/interview/`,
         {
           method: "GET",
           headers: {
@@ -126,7 +128,7 @@ export default function DashboardPage() {
       }
 
       const response = await fetch(
-        "http://localhost:5000/api/interview/start",
+        `${API_URL}/api/interview/start`,
         {
           method: "POST",
           headers: {
@@ -175,7 +177,7 @@ export default function DashboardPage() {
       }
 
       const response = await fetch(
-        `http://localhost:5000/api/interview/${id}/question`,
+        `${API_URL}/api/interview/${id}/question`,
         {
           method: "POST",
           headers: {
@@ -238,7 +240,7 @@ export default function DashboardPage() {
       }
 
       const response = await fetch(
-        `http://localhost:5000/api/interview/${interview._id}/answer`,
+        `${API_URL}/api/interview/${interview._id}/answer`,
         {
           method: "POST",
           headers: {
@@ -326,7 +328,7 @@ export default function DashboardPage() {
       }
 
       const response = await fetch(
-        `http://localhost:5000/api/interview/${interview._id}/skip`,
+        `${API_URL}/api/interview/${interview._id}/skip`,
         {
           method: "POST",
           headers: {
@@ -385,7 +387,7 @@ export default function DashboardPage() {
       }
 
       const response = await fetch(
-        `http://localhost:5000/api/interview/${interview._id}/complete`,
+        `${API_URL}/api/interview/${interview._id}/complete`,
         {
           method: "POST",
           headers: {
