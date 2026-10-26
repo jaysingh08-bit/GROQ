@@ -76,6 +76,7 @@ const sendPasswordResetEmail = async (email, token) => {
 
   const resetUrl =
     `${getClientUrl()}/reset-password?token=${encodeURIComponent(token)}`;
+    console.log("PASSWORD RESET URL BASE:", getClientUrl());
 
   await sendEmail({
     to: email,
