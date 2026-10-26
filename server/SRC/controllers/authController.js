@@ -304,6 +304,10 @@ exports.login = async (req, res) => {
 
     const { ipAddress, userAgent } = getClientInfo(req);
     const passwordMatches = await user.comparePassword(password);
+    console.log("Login diagnostic:", {
+  userFound: Boolean(user),
+  passwordMatches,
+});
 
     if (!passwordMatches) {
       user.failedLoginAttempts = (user.failedLoginAttempts || 0) + 1;
