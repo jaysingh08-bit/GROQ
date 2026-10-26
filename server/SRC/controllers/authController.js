@@ -462,7 +462,8 @@ exports.forgotPassword = async (req, res) => {
 
     try {
       await sendPasswordResetEmail(user.email, resetToken);
-    } } catch (emailError) {
+    } 
+     catch (emailError) {
   user.resetPasswordToken = null;
   user.resetPasswordExpires = null;
   await user.save();
