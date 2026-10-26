@@ -289,7 +289,11 @@ exports.login = async (req, res) => {
         message: "Invalid email or password.",
       });
     }
-
+console.log("Account lock diagnostic:", {
+  failedLoginAttempts: user.failedLoginAttempts,
+  lockUntil: user.lockUntil,
+  currentTime: new Date(),
+});
     if (user.lockUntil && user.lockUntil > new Date()) {
       return res.status(423).json({
         message: "Account temporarily locked. Please try again later.",
