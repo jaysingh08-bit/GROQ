@@ -19,8 +19,9 @@ const sendEmail = async ({ to, subject, text, html }) => {
     throw new Error("RESEND_API_KEY is not configured.");
   }
 
+  console.log("EMAIL PROVIDER: Resend API");
+
   const result = await resend.emails.send({
-    console.log("EMAIL PROVIDER: Resend API");
     from: getSender(),
     to: [to],
     subject,
