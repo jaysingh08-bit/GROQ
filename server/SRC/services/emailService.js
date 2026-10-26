@@ -1,25 +1,39 @@
+const { Resend } = require("resend");
 
-const nodemailer = require("nodemailer");
-
-const createTransporter = () => {
-  if (!process.env.EMAIL_USER || !process.env.EMAIL_APP_PASSWORD) {
-    throw new Error("Email service is not configured.");
-  }
-
-  return nodemailer.createTransport({
-    service: "gmail",
-    auth: {
-      user: process.env.EMAIL_USER,
-      pass: process.env.EMAIL_APP_PASSWORD,
-    },
-  });
-};
+const resend = new Resend(process.env.RESEND_API_KEY);
 
 const getClientUrl = () => {
-  return (process.env.CLIENT_URL || "http://localhost:3000").replace(
-    /\/+$/,
-    ""
-  );
+  return (
+    process.env.CLIENT_URL ||
+    "http://localhost:3000"
+  ).replace(/\/+$/, "");
+};
+
+const getSender = () => {
+  // Use a sender address verified in your Resend account.
+  return process.env.EMAIL_FROM || "onboarding@resend.dev";
+};
+
+const sendEmail = async ({ to, subject, text, html }) => {
+  if (!process.env.RESEND_API_KEY) {
+    throw new Error("RESEND_API_KEY is not configured.");
+  }
+
+  const result = await resend.emails.send({
+    console.log("EMAIL PROVIDER: Resend API");
+    from: getSender(),
+    to: [to],
+    subject,
+    text,
+    html,
+  });
+
+  if (result.error) {
+    console.error("Resend email error:", result.error.message);
+    throw new Error(result.error.message);
+  }
+
+  return result.data;
 };
 
 // Send email verification link
@@ -31,17 +45,14 @@ const sendVerificationEmail = async (email, token) => {
   const verificationUrl =
     `${getClientUrl()}/verify-email?token=${encodeURIComponent(token)}`;
 
-  const transporter = createTransporter();
-
-  await transporter.sendMail({
-    from: `"AI Mock Interview" <${process.env.EMAIL_USER}>`,
+  await sendEmail({
     to: email,
     subject: "Verify your AI Mock Interview account",
     text: `Verify your email using this link: ${verificationUrl}\n\nThis link expires in 15 minutes.`,
     html: `
       <div style="font-family:Arial,sans-serif;max-width:600px;margin:auto">
         <h2>Verify your email</h2>
-        <p>Click the button below to verify your AI Mock Interview account.</p>
+        <p>Click below to verify your AI Mock Interview account.</p>
         <p>
           <a href="${verificationUrl}"
              style="display:inline-block;padding:12px 20px;background:#2563eb;color:#fff;text-decoration:none;border-radius:6px">
@@ -49,7 +60,6 @@ const sendVerificationEmail = async (email, token) => {
           </a>
         </p>
         <p>This link expires in 15 minutes.</p>
-        <p>If you did not create this account, you can ignore this email.</p>
       </div>
     `,
   });
@@ -64,10 +74,7 @@ const sendPasswordResetEmail = async (email, token) => {
   const resetUrl =
     `${getClientUrl()}/reset-password?token=${encodeURIComponent(token)}`;
 
-  const transporter = createTransporter();
-
-  await transporter.sendMail({
-    from: `"AI Mock Interview" <${process.env.EMAIL_USER}>`,
+  await sendEmail({
     to: email,
     subject: "Reset your AI Mock Interview password",
     text: `Reset your password using this link: ${resetUrl}\n\nThis link expires in 15 minutes. If you did not request a reset, ignore this email.`,
