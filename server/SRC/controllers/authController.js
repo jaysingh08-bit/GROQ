@@ -462,15 +462,18 @@ exports.forgotPassword = async (req, res) => {
 
     try {
       await sendPasswordResetEmail(user.email, resetToken);
-    } catch (emailError) {
-      user.resetPasswordToken = null;
-      user.resetPasswordExpires = null;
-      await user.save();
+    } } catch (emailError) {
+  user.resetPasswordToken = null;
+  user.resetPasswordExpires = null;
+  await user.save();
 
-      console.error("Password-reset email delivery failed.");
+  console.error(
+    "Password-reset email delivery failed:",
+    emailError.message
+  );
 
-      return res.status(200).json({ message: genericMessage });
-    }
+  return res.status(200).json({ message: genericMessage });
+}
 
     return res.status(200).json({ message: genericMessage });
   } catch (error) {
