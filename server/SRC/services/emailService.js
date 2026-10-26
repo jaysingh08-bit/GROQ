@@ -28,7 +28,6 @@ const sendEmail = async ({ to, subject, text, html }) => {
     to: [to],
     subject,
     text,
-    html,
   });
 
   if (result.error) {
@@ -38,6 +37,7 @@ const sendEmail = async ({ to, subject, text, html }) => {
 
   return result.data;
 };
+
 
 // Send email verification link
 const sendVerificationEmail = async (email, token) => {
