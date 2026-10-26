@@ -1,7 +1,9 @@
+
 "use client";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL ||
   "http://localhost:5000";
@@ -20,7 +22,7 @@ export default function Home() {
     try {
       const response = await fetch(
         `${API_URL}/api/auth/login`,
-               {
+        {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -39,20 +41,14 @@ export default function Home() {
         return;
       }
 
-      // Save login information
       localStorage.setItem("token", data.token);
       localStorage.setItem(
         "user",
         JSON.stringify(data.user)
       );
 
-      console.log("Login response:", data);
-
       alert("Login successful!");
-
-      // Redirect to dashboard
       router.push("/dashboard");
-
     } catch (error) {
       console.error("Login error:", error);
       alert("Cannot connect to backend");
@@ -62,7 +58,6 @@ export default function Home() {
   return (
     <main className="min-h-screen flex items-center justify-center bg-gray-100">
       <div className="w-full max-w-md bg-white p-8 rounded-2xl shadow-lg">
-
         <h1 className="text-3xl font-bold text-center mb-2">
           AI Mock Interview
         </h1>
@@ -71,10 +66,7 @@ export default function Home() {
           Login to start your interview
         </p>
 
-        <form
-          onSubmit={handleLogin}
-          className="space-y-5"
-        >
+        <form onSubmit={handleLogin} className="space-y-5">
           <div>
             <label className="block text-sm font-medium mb-2">
               Email
@@ -84,9 +76,7 @@ export default function Home() {
               type="email"
               placeholder="Enter your email"
               value={email}
-              onChange={(e) =>
-                setEmail(e.target.value)
-              }
+              onChange={(e) => setEmail(e.target.value)}
               className="w-full border border-gray-300 rounded-lg px-4 py-3 outline-none focus:ring-2 focus:ring-blue-500"
               required
             />
@@ -101,12 +91,20 @@ export default function Home() {
               type="password"
               placeholder="Enter your password"
               value={password}
-              onChange={(e) =>
-                setPassword(e.target.value)
-              }
+              onChange={(e) => setPassword(e.target.value)}
               className="w-full border border-gray-300 rounded-lg px-4 py-3 outline-none focus:ring-2 focus:ring-blue-500"
               required
             />
+          </div>
+
+          <div className="text-right">
+            <button
+              type="button"
+              onClick={() => router.push("/forgot-password")}
+              className="text-sm text-blue-600 font-semibold hover:underline"
+            >
+              Forgot Password?
+            </button>
           </div>
 
           <button
