@@ -3,12 +3,14 @@ const { Resend } = require("resend");
 const resend = new Resend(process.env.RESEND_API_KEY);
 
 const getClientUrl = () => {
-  return (
-    process.env.CLIENT_URL ||
-    "http://localhost:3000"
-  ).replace(/\/+$/, "");
-};
+  const url = process.env.CLIENT_URL;
 
+  if (!url) {
+    throw new Error("CLIENT_URL is not configured.");
+  }
+
+  return url.replace(/\/+$/, "");
+};
 const getSender = () => {
   // Use a sender address verified in your Resend account.
   return process.env.EMAIL_FROM || "onboarding@resend.dev";
