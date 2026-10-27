@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+
 const API =
   (process.env.NEXT_PUBLIC_API_URL ||
     "https://groq-backend-8wmu.onrender.com") +
@@ -20,6 +21,7 @@ type SimulationResult = {
 export default function RecruiterSimulatorPage() {
   const router = useRouter();
 
+  const [company, setCompany] = useState("Google");
   const [jobTitle, setJobTitle] = useState("");
   const [jobDescription, setJobDescription] = useState("");
   const [resumeText, setResumeText] = useState("");
@@ -29,7 +31,10 @@ export default function RecruiterSimulatorPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  async function sendRequest(path: string, body: Record<string, unknown>) {
+  async function sendRequest(
+    path: string,
+    body: Record<string, unknown>
+  ) {
     const token = localStorage.getItem("token");
 
     if (!token) {
@@ -37,25 +42,37 @@ export default function RecruiterSimulatorPage() {
       throw new Error("Please log in first.");
     }
 
-    const response = await fetch(`${API}${path}`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify(body),
-    });
+    let response: Response;
+
+    try {
+      response = await fetch(`${API}${path}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(body),
+      });
+    } catch {
+      throw new Error(
+        "Cannot connect to the backend. Check the API URL and backend status."
+      );
+    }
 
     const data = await response.json().catch(() => ({}));
 
     if (!response.ok) {
-      throw new Error(data.message || "The request failed.");
+      throw new Error(
+        data.message || data.error || `Request failed (${response.status}).`
+      );
     }
 
     return data;
   }
 
-  async function createSimulation(event: React.FormEvent<HTMLFormElement>) {
+  async function createSimulation(
+    event: React.FormEvent<HTMLFormElement>
+  ) {
     event.preventDefault();
     setLoading(true);
     setError("");
@@ -63,46 +80,65 @@ export default function RecruiterSimulatorPage() {
 
     try {
       const data = await sendRequest("/create", {
-        jobTitle,
-        jobDescription,
-        resumeText,
+        company,
+        jobTitle: jobTitle.trim(),
+        jobDescription: jobDescription.trim(),
+        resumeText: resumeText.trim(),
       });
 
       setResult(data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to create simulation.");
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to create simulation."
+      );
     } finally {
       setLoading(false);
     }
   }
 
-  async function evaluateSimulation(event: React.FormEvent<HTMLFormElement>) {
+  async function evaluateSimulation(
+    event: React.FormEvent<HTMLFormElement>
+  ) {
     event.preventDefault();
     setLoading(true);
     setError("");
+    setResult(null);
 
     try {
-      const parsedAnswers = answers
-        .split("\n")
-        .map((answer) => answer.trim())
-        .filter(Boolean);
-
       const parsedQuestions = questions
         .split("\n")
         .map((question) => question.trim())
         .filter(Boolean);
 
+      const parsedAnswers = answers
+        .split("\n")
+        .map((answer) => answer.trim())
+        .filter(Boolean);
+
+      if (parsedQuestions.length !== parsedAnswers.length) {
+        throw new Error(
+          "Enter the same number of questions and answers. Each question must have an answer on the same line."
+        );
+      }
+
       const data = await sendRequest("/evaluate", {
-        jobTitle,
-        jobDescription,
-        resumeText,
+        company,
+        jobTitle: jobTitle.trim(),
+        jobDescription: jobDescription.trim(),
+        resumeText: resumeText.trim(),
         questions: parsedQuestions,
         answers: parsedAnswers,
       });
 
       setResult(data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to evaluate answers.");
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to evaluate answers."
+      );
     } finally {
       setLoading(false);
     }
@@ -120,12 +156,16 @@ export default function RecruiterSimulatorPage() {
         </button>
 
         <h1 className="text-3xl font-bold">Recruiter Simulator</h1>
+
         <p className="mt-2 text-gray-600">
-          Practice role-based interviews and review AI-generated feedback.
+          Practice company-based interviews and review AI-generated feedback.
         </p>
 
         {error && (
-          <div className="mt-5 rounded-lg bg-red-100 p-4 text-red-800">
+          <div
+            role="alert"
+            className="mt-5 rounded-lg bg-red-100 p-4 text-red-800"
+          >
             {error}
           </div>
         )}
@@ -135,16 +175,37 @@ export default function RecruiterSimulatorPage() {
 
           <form onSubmit={createSimulation} className="mt-5 space-y-4">
             <div>
+              <label htmlFor="company" className="mb-1 block font-medium">
+                Select Company
+              </label>
+
+              <select
+                id="company"
+                required
+                value={company}
+                onChange={(event) => setCompany(event.target.value)}
+                className="w-full rounded-lg border border-gray-300 p-3"
+              >
+                <option value="Google">Google</option>
+                <option value="Amazon">Amazon</option>
+                <option value="Microsoft">Microsoft</option>
+                <option value="TCS">TCS</option>
+                <option value="Infosys">Infosys</option>
+              </select>
+            </div>
+
+            <div>
               <label htmlFor="jobTitle" className="mb-1 block font-medium">
                 Job title
               </label>
+
               <input
                 id="jobTitle"
                 required
                 value={jobTitle}
                 onChange={(event) => setJobTitle(event.target.value)}
                 placeholder="e.g. Frontend Developer"
-                className="w-full rounded-lg border p-3"
+                className="w-full rounded-lg border border-gray-300 p-3"
               />
             </div>
 
@@ -152,14 +213,15 @@ export default function RecruiterSimulatorPage() {
               <label htmlFor="jobDescription" className="mb-1 block font-medium">
                 Job description
               </label>
+
               <textarea
                 id="jobDescription"
                 required
                 rows={4}
                 value={jobDescription}
                 onChange={(event) => setJobDescription(event.target.value)}
-                placeholder="Enter the job responsibilities and required skills..."
-                className="w-full rounded-lg border p-3"
+                placeholder="Enter job responsibilities and required skills..."
+                className="w-full rounded-lg border border-gray-300 p-3"
               />
             </div>
 
@@ -167,13 +229,14 @@ export default function RecruiterSimulatorPage() {
               <label htmlFor="resumeText" className="mb-1 block font-medium">
                 Resume text (optional)
               </label>
+
               <textarea
                 id="resumeText"
                 rows={4}
                 value={resumeText}
                 onChange={(event) => setResumeText(event.target.value)}
                 placeholder="Paste your resume text here..."
-                className="w-full rounded-lg border p-3"
+                className="w-full rounded-lg border border-gray-300 p-3"
               />
             </div>
 
@@ -188,10 +251,12 @@ export default function RecruiterSimulatorPage() {
         </section>
 
         <section className="mt-8 rounded-xl border bg-white p-5 shadow-sm sm:p-7">
-          <h2 className="text-xl font-semibold">Evaluate Interview Answers</h2>
+          <h2 className="text-xl font-semibold">
+            Evaluate Interview Answers
+          </h2>
+
           <p className="mt-2 text-sm text-gray-600">
-            Enter one question per line and its corresponding answer on the same
-            line number.
+            Enter one question per line and its corresponding answer on the same line.
           </p>
 
           <form onSubmit={evaluateSimulation} className="mt-5 space-y-4">
@@ -199,6 +264,7 @@ export default function RecruiterSimulatorPage() {
               <label htmlFor="questions" className="mb-1 block font-medium">
                 Interview questions
               </label>
+
               <textarea
                 id="questions"
                 required
@@ -206,7 +272,7 @@ export default function RecruiterSimulatorPage() {
                 value={questions}
                 onChange={(event) => setQuestions(event.target.value)}
                 placeholder={"What is React?\nExplain React hooks."}
-                className="w-full rounded-lg border p-3"
+                className="w-full rounded-lg border border-gray-300 p-3"
               />
             </div>
 
@@ -214,6 +280,7 @@ export default function RecruiterSimulatorPage() {
               <label htmlFor="answers" className="mb-1 block font-medium">
                 Your answers
               </label>
+
               <textarea
                 id="answers"
                 required
@@ -221,7 +288,7 @@ export default function RecruiterSimulatorPage() {
                 value={answers}
                 onChange={(event) => setAnswers(event.target.value)}
                 placeholder={"React is a JavaScript library...\nHooks let functional components use React features..."}
-                className="w-full rounded-lg border p-3"
+                className="w-full rounded-lg border border-gray-300 p-3"
               />
             </div>
 
@@ -259,12 +326,32 @@ export default function RecruiterSimulatorPage() {
             )}
 
             {result.evaluation && (
-              <p className="mt-3 whitespace-pre-wrap">{result.evaluation}</p>
+              <div className="mt-4">
+                <h3 className="font-semibold">Evaluation</h3>
+                <p className="mt-1 whitespace-pre-wrap">
+                  {result.evaluation}
+                </p>
+              </div>
             )}
 
-            <pre className="mt-4 overflow-x-auto rounded-lg bg-gray-100 p-4 text-sm">
-              {JSON.stringify(result, null, 2)}
-            </pre>
+            {result.results !== undefined && (
+              <div className="mt-4">
+                <h3 className="font-semibold">Detailed Results</h3>
+                <pre className="mt-2 overflow-x-auto rounded-lg bg-gray-100 p-4 text-sm">
+                  {JSON.stringify(result.results, null, 2)}
+                </pre>
+              </div>
+            )}
+
+            <details className="mt-4">
+              <summary className="cursor-pointer font-medium">
+                View complete response
+              </summary>
+
+              <pre className="mt-3 overflow-x-auto rounded-lg bg-gray-100 p-4 text-sm">
+                {JSON.stringify(result, null, 2)}
+              </pre>
+            </details>
           </section>
         )}
       </div>
