@@ -156,9 +156,17 @@ const generateFirstQuestion = async (
     // ==================================================
 
     const currentQuestion =
-      interview.questions[
-        interview.currentQuestionIndex
-      ];
+  interview.questions[
+    interview.currentQuestionIndex
+  ];
+
+// Recover if the index is beyond the end of the array.
+if (!currentQuestion) {
+  interview.currentQuestionIndex =
+    interview.questions.length;
+
+  await interview.save();
+}
 
     if (
       currentQuestion &&
@@ -324,7 +332,7 @@ const generateFirstQuestion = async (
 
 
 // ======================================================
-// SUBMIT AND EVALUATE ANSWER
+// SUBMIT AND EVALUATE ANSWERt
 // ======================================================
 
 const submitAnswer = async (
@@ -397,16 +405,28 @@ const submitAnswer = async (
     // ==================================================
 
     const currentQuestion =
-      interview.questions[
-        interview.currentQuestionIndex
-      ];
+  interview.questions[
+    interview.currentQuestionIndex
+  ];
 
-    if (!currentQuestion) {
-      return res.status(400).json({
-        message:
-          "Current question not found",
-      });
-    }
+console.log("ANSWER INDEX DIAGNOSTIC:", {
+  interviewId: interview._id.toString(),
+  currentQuestionIndex: interview.currentQuestionIndex,
+  questionsLength: interview.questions.length,
+  questionExists: Boolean(currentQuestion),
+  questionTexts: interview.questions.map(
+    (question) => question.question
+  ),
+});
+
+if (!currentQuestion) {
+  return res.status(400).json({
+    message: "Current question not found",
+    currentQuestionIndex:
+      interview.currentQuestionIndex,
+    questionsLength: interview.questions.length,
+  });
+}
 
 
     // ==================================================
