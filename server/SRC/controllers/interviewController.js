@@ -420,13 +420,24 @@ console.log("ANSWER INDEX DIAGNOSTIC:", {
 });
 
 if (!currentQuestion) {
+  console.log("QUESTION NOT FOUND DETAILS:", {
+    interviewId: interview._id.toString(),
+    currentQuestionIndex: interview.currentQuestionIndex,
+    questionsLength: interview.questions.length,
+    questions: interview.questions.map((q) => ({
+      question: q.question,
+      answer: q.answer,
+      skipped: q.skipped,
+    })),
+  });
+
   return res.status(400).json({
     message: "Current question not found",
-    currentQuestionIndex:
-      interview.currentQuestionIndex,
+    currentQuestionIndex: interview.currentQuestionIndex,
     questionsLength: interview.questions.length,
   });
 }
+  
 
 
     // ==================================================
