@@ -1,6 +1,4 @@
-const { Resend } = require("resend");
-
-const resend = new Resend(process.env.RESEND_API_KEY);
+const nodemailer = require("nodemailer");
 
 const getClientUrl = () => {
   const url = process.env.CLIENT_URL;
@@ -11,33 +9,42 @@ const getClientUrl = () => {
 
   return url.replace(/\/+$/, "");
 };
-const getSender = () => {
-  // Use a sender address verified in your Resend account.
-  return process.env.EMAIL_FROM || "onboarding@resend.dev";
+
+const getTransporter = () => {
+  const user = process.env.EMAIL_USER;
+  const password = process.env.EMAIL_APP_PASSWORD;
+
+  if (!user || !password) {
+    throw new Error(
+      "EMAIL_USER or EMAIL_APP_PASSWORD is not configured."
+    );
+  }
+
+  return nodemailer.createTransport({
+    service: "gmail",
+    auth: {
+      user,
+      pass: password,
+    },
+  });
 };
 
 const sendEmail = async ({ to, subject, text, html }) => {
-  if (!process.env.RESEND_API_KEY) {
-    throw new Error("RESEND_API_KEY is not configured.");
-  }
+  const transporter = getTransporter();
 
-  console.log("EMAIL PROVIDER: Resend API");
-
-  const result = await resend.emails.send({
-    from: getSender(),
-    to: [to],
+  const result = await transporter.sendMail({
+    from: `"AI Mock Interview" <${process.env.EMAIL_USER}>`,
+    to,
     subject,
     text,
+    html,
   });
 
-  if (result.error) {
-    console.error("Resend email error:", result.error.message);
-    throw new Error(result.error.message);
-  }
+  console.log("EMAIL PROVIDER: Gmail SMTP");
+  console.log("Email accepted by SMTP server.");
 
-  return result.data;
+  return result;
 };
-
 
 // Send email verification link
 const sendVerificationEmail = async (email, token) => {
@@ -76,7 +83,6 @@ const sendPasswordResetEmail = async (email, token) => {
 
   const resetUrl =
     `${getClientUrl()}/reset-password?token=${encodeURIComponent(token)}`;
-    console.log("PASSWORD RESET URL BASE:", getClientUrl());
 
   await sendEmail({
     to: email,
