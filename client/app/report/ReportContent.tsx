@@ -90,17 +90,19 @@ export default function ReportPage() {
         return;
       }
 
-      const response =
-        await fetch(
-          `http://localhost:5000/api/interview/${interviewId}`,
-          {
-            method: "GET",
-            headers: {
-              Authorization:
-                `Bearer ${token}`,
-            },
-          }
-        );
+      const API_URL =
+  process.env.NEXT_PUBLIC_API_URL ||
+  "https://groq-backend-8wmu.onrender.com";
+
+const response = await fetch(
+  `${API_URL}/api/interview/${interviewId}`,
+  {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  }
+);
 
       const data =
         await response.json();
