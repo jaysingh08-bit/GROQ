@@ -8,18 +8,20 @@ const API =
     "https://groq-backend-8wmu.onrender.com") +
   "/api/recruiter-simulator";
 
+type Simulation = {
+  _id?: string;
+  company?: string;
+  questions?: string[];
+  [key: string]: unknown;
+};
+
 type SimulationResult = {
   message?: string;
   score?: number;
   feedback?: string | string[];
   evaluation?: string;
   results?: unknown;
-  simulation?: {
-    _id?: string;
-    company?: string;
-    questions?: string[];
-    [key: string]: unknown;
-  };
+  simulation?: Simulation;
   [key: string]: unknown;
 };
 
@@ -32,6 +34,7 @@ export default function RecruiterSimulatorPage() {
   const [resumeText, setResumeText] = useState("");
   const [questions, setQuestions] = useState("");
   const [answers, setAnswers] = useState("");
+  const [simulationId, setSimulationId] = useState("");
   const [result, setResult] = useState<SimulationResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -82,6 +85,7 @@ export default function RecruiterSimulatorPage() {
     setLoading(true);
     setError("");
     setResult(null);
+    setSimulationId("");
     setQuestions("");
     setAnswers("");
 
@@ -93,31 +97,30 @@ export default function RecruiterSimulatorPage() {
         resumeText: resumeText.trim(),
       });
 
-      const generatedQuestions =
-        data.simulation?.questions;
+      const id = data.simulation?._id;
 
-      if (
-        Array.isArray(generatedQuestions) &&
-        generatedQuestions.every(
-          (question) => typeof question === "string"
-        )
-      ) {
-        setQuestions(generatedQuestions.join("\n"));
-      } else if (Array.isArray(data.questions)) {
-        setQuestions(
-          data.questions
-            .filter(
-              (question): question is string =>
-                typeof question === "string"
-            )
-            .join("\n")
-        );
-      } else {
+      if (typeof id !== "string" || !id) {
         throw new Error(
-          "Simulation was created, but the response did not contain interview questions."
+          "Simulation response did not contain a simulation ID."
         );
       }
 
+      const generatedQuestions = data.simulation?.questions;
+
+      if (
+        !Array.isArray(generatedQuestions) ||
+        generatedQuestions.length === 0 ||
+        !generatedQuestions.every(
+          (question) => typeof question === "string"
+        )
+      ) {
+        throw new Error(
+          "Simulation was created, but no interview questions were returned."
+        );
+      }
+
+      setSimulationId(id);
+      setQuestions(generatedQuestions.join("\n"));
       setResult(data);
     } catch (err) {
       setError(
@@ -139,6 +142,10 @@ export default function RecruiterSimulatorPage() {
     setResult(null);
 
     try {
+      if (!simulationId) {
+        throw new Error("Please create a simulation first.");
+      }
+
       const parsedQuestions = questions
         .split("\n")
         .map((question) => question.trim())
@@ -152,11 +159,11 @@ export default function RecruiterSimulatorPage() {
         parsedAnswers.some((answer) => !answer.trim())
       ) {
         throw new Error(
-          `Enter one non-empty answer for each of the ${parsedQuestions.length} questions, keeping each answer on its own line.`
+          `Enter one non-empty answer for each of the ${parsedQuestions.length} questions. Put each answer on its own line, matching the question order.`
         );
       }
 
-      const data = await sendRequest("/evaluate", {
+      const data = await sendRequest(`/${simulationId}/evaluate`, {
         company,
         jobTitle: jobTitle.trim(),
         jobDescription: jobDescription.trim(),
@@ -241,7 +248,10 @@ export default function RecruiterSimulatorPage() {
             </div>
 
             <div>
-              <label htmlFor="jobDescription" className="mb-1 block font-medium">
+              <label
+                htmlFor="jobDescription"
+                className="mb-1 block font-medium"
+              >
                 Job description
               </label>
               <textarea
@@ -286,7 +296,7 @@ export default function RecruiterSimulatorPage() {
 
           <p className="mt-2 text-sm text-gray-600">
             Your generated questions appear automatically. Enter one answer
-            per line, matching the question on the same line.
+            per line, in the same order as the questions.
           </p>
 
           <form onSubmit={evaluateSimulation} className="mt-5 space-y-4">
@@ -297,7 +307,7 @@ export default function RecruiterSimulatorPage() {
               <textarea
                 id="questions"
                 required
-                rows={7}
+                rows={9}
                 value={questions}
                 onChange={(event) => setQuestions(event.target.value)}
                 placeholder="Click Create Simulation to generate questions."
@@ -312,7 +322,7 @@ export default function RecruiterSimulatorPage() {
               <textarea
                 id="answers"
                 required
-                rows={7}
+                rows={9}
                 value={answers}
                 onChange={(event) => setAnswers(event.target.value)}
                 placeholder="Type one answer per line, matching each question."
@@ -322,7 +332,7 @@ export default function RecruiterSimulatorPage() {
 
             <button
               type="submit"
-              disabled={loading || !questions.trim()}
+              disabled={loading || !simulationId || !questions.trim()}
               className="rounded-lg bg-purple-600 px-5 py-3 font-medium text-white hover:bg-purple-700 disabled:opacity-50"
             >
               {loading ? "Evaluating..." : "Evaluate Answers"}
