@@ -98,13 +98,21 @@ const generateReadiness = async (req, res) => {
     );
 
     // Classification
-    let classification = "Needs Improvement";
+  const highPotentialThreshold = Number(
+  process.env.READINESS_HIGH_POTENTIAL_THRESHOLD || 80
+);
 
-    if (readinessScore >= 80) {
-      classification = "High Potential Candidate";
-    } else if (readinessScore >= 60) {
-      classification = "Placement Ready";
-    }
+const placementReadyThreshold = Number(
+  process.env.READINESS_PLACEMENT_READY_THRESHOLD || 60
+);
+
+let classification = "Needs Improvement";
+
+if (readinessScore >= highPotentialThreshold) {
+  classification = "High Potential Candidate";
+} else if (readinessScore >= placementReadyThreshold) {
+  classification = "Placement Ready";
+}
 
     // Generate AI recommendations
     const recommendations =

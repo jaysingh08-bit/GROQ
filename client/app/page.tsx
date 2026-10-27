@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -6,12 +5,11 @@ import { useRouter } from "next/navigation";
 
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL ||
-  "http://localhost:5000";
+  "https://groq-backend-8wmu.onrender.com";
 
 export default function Home() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-
   const router = useRouter();
 
   const handleLogin = async (
@@ -27,10 +25,7 @@ export default function Home() {
           headers: {
             "Content-Type": "application/json",
           },
-          body: JSON.stringify({
-            email,
-            password,
-          }),
+          body: JSON.stringify({ email, password }),
         }
       );
 
@@ -42,16 +37,20 @@ export default function Home() {
       }
 
       localStorage.setItem("token", data.token);
-      localStorage.setItem(
-        "user",
-        JSON.stringify(data.user)
-      );
+      localStorage.setItem("user", JSON.stringify(data.user));
 
       alert("Login successful!");
       router.push("/dashboard");
     } catch (error) {
       console.error("Login error:", error);
-      alert("Cannot connect to backend");
+
+      if (error instanceof TypeError) {
+        alert(
+          "Unable to connect to the backend. Check your internet connection and try again."
+        );
+      } else {
+        alert("Something went wrong while logging in.");
+      }
     }
   };
 
@@ -71,7 +70,6 @@ export default function Home() {
             <label className="block text-sm font-medium mb-2">
               Email
             </label>
-
             <input
               type="email"
               placeholder="Enter your email"
@@ -86,7 +84,6 @@ export default function Home() {
             <label className="block text-sm font-medium mb-2">
               Password
             </label>
-
             <input
               type="password"
               placeholder="Enter your password"
