@@ -296,6 +296,7 @@ export default function DashboardPage() {
       }
 
       setAnswer("");
+      await getNextQuestion(interview._id);
     } catch (error: any) {
       console.error("Submit answer error:", error);
 
