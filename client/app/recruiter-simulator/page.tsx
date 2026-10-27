@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-
-const API = "http://localhost:5000/api/recruiter-simulator";
+const API =
+  (process.env.NEXT_PUBLIC_API_URL ||
+    "https://groq-backend-8wmu.onrender.com") +
+  "/api/recruiter-simulator";
 
 type SimulationResult = {
   message?: string;
