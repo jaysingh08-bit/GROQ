@@ -26,30 +26,48 @@ const getTransporter = () => {
       user,
       pass: password,
     },
+    connectionTimeout: 15000,
+    greetingTimeout: 15000,
+    socketTimeout: 20000,
   });
 };
 
 const sendEmail = async ({ to, subject, text, html }) => {
   const transporter = getTransporter();
 
-  const result = await transporter.sendMail({
-    from: `"AI Mock Interview" <${process.env.EMAIL_USER}>`,
-    to,
-    subject,
-    text,
-    html,
-  });
+  try {
+    const result = await transporter.sendMail({
+      from: `"AI Mock Interview" <${process.env.EMAIL_USER}>`,
+      to,
+      subject,
+      text,
+      html,
+    });
 
-  console.log("EMAIL PROVIDER: Gmail SMTP");
-  console.log("Email accepted by SMTP server.");
+    console.log("EMAIL PROVIDER: Gmail SMTP");
+    console.log("Email accepted by SMTP server.");
 
-  return result;
+    return result;
+  } catch (error) {
+    console.error("EMAIL DELIVERY ERROR:", {
+      code: error.code,
+      command: error.command,
+      responseCode: error.responseCode,
+      response: error.response,
+      message: error.message,
+    });
+
+    throw error;
+  } finally {
+    transporter.close();
+  }
 };
 
-// Send email verification link
 const sendVerificationEmail = async (email, token) => {
   if (!email || !token) {
-    throw new Error("Email and verification token are required.");
+    throw new Error(
+      "Email and verification token are required."
+    );
   }
 
   const verificationUrl =
@@ -58,27 +76,41 @@ const sendVerificationEmail = async (email, token) => {
   await sendEmail({
     to: email,
     subject: "Verify your AI Mock Interview account",
-    text: `Verify your email using this link: ${verificationUrl}\n\nThis link expires in 15 minutes.`,
+
+    text: [
+      "Welcome to AI Mock Interview!",
+      "",
+      "Verify your email using this link:",
+      verificationUrl,
+      "",
+      "This link expires in 15 minutes.",
+    ].join("\n"),
+
     html: `
-      <div style="font-family:Arial,sans-serif;max-width:600px;margin:auto">
+      <div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;padding:24px;color:#222;">
         <h2>Verify your email</h2>
-        <p>Click below to verify your AI Mock Interview account.</p>
-        <p>
-          <a href="${verificationUrl}"
-             style="display:inline-block;padding:12px 20px;background:#2563eb;color:#fff;text-decoration:none;border-radius:6px">
+        <p>Welcome to AI Mock Interview!</p>
+        <p>Click the button below to verify your email address.</p>
+        <p style="margin:28px 0;">
+          <a
+            href="${verificationUrl}"
+            style="background:#2563eb;color:#fff;padding:12px 22px;text-decoration:none;border-radius:6px;display:inline-block;"
+          >
             Verify Email
           </a>
         </p>
         <p>This link expires in 15 minutes.</p>
+        <p>If you did not create this account, you can ignore this email.</p>
       </div>
     `,
   });
 };
 
-// Send password-reset link
 const sendPasswordResetEmail = async (email, token) => {
   if (!email || !token) {
-    throw new Error("Email and reset token are required.");
+    throw new Error(
+      "Email and reset token are required."
+    );
   }
 
   const resetUrl =
@@ -87,19 +119,31 @@ const sendPasswordResetEmail = async (email, token) => {
   await sendEmail({
     to: email,
     subject: "Reset your AI Mock Interview password",
-    text: `Reset your password using this link: ${resetUrl}\n\nThis link expires in 15 minutes. If you did not request a reset, ignore this email.`,
+
+    text: [
+      "You requested a password reset.",
+      "",
+      "Reset your password using this link:",
+      resetUrl,
+      "",
+      "This link expires in 15 minutes.",
+      "If you did not request a reset, ignore this email.",
+    ].join("\n"),
+
     html: `
-      <div style="font-family:Arial,sans-serif;max-width:600px;margin:auto">
+      <div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;padding:24px;color:#222;">
         <h2>Reset your password</h2>
-        <p>We received a request to reset your AI Mock Interview password.</p>
-        <p>
-          <a href="${resetUrl}"
-             style="display:inline-block;padding:12px 20px;background:#2563eb;color:#fff;text-decoration:none;border-radius:6px">
+        <p>You requested a password reset for your AI Mock Interview account.</p>
+        <p style="margin:28px 0;">
+          <a
+            href="${resetUrl}"
+            style="background:#2563eb;color:#fff;padding:12px 22px;text-decoration:none;border-radius:6px;display:inline-block;"
+          >
             Reset Password
           </a>
         </p>
         <p>This link expires in 15 minutes.</p>
-        <p>If you did not request a reset, ignore this email. Your password will remain unchanged.</p>
+        <p>If you did not request a reset, you can ignore this email.</p>
       </div>
     `,
   });
