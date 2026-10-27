@@ -14,6 +14,20 @@ const cleanQuestion = (value) => {
     .replace(/^\d+[\).]\s*/, "")
     .trim();
 };
+const finalizeQuestion = (value) => {
+  const cleaned = cleanQuestion(value);
+
+  if (!cleaned) return "";
+
+  // Keep only the first question if the AI returns extra text.
+  const questionEnd = cleaned.search(/[?]/);
+
+  if (questionEnd !== -1) {
+    return cleaned.slice(0, questionEnd + 1).trim();
+  }
+
+  return cleaned;
+};
 
 // Reject obviously incomplete or excessively short questions.
 const isCompleteQuestion = (question) => {
