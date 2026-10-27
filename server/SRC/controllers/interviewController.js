@@ -830,148 +830,90 @@ if (!currentQuestion) {
 // ======================================================
 // SKIP CURRENT QUESTION
 // ======================================================
-
-const skipQuestion = async (
-  req,
-  res
-) => {
+const skipQuestion = async (req, res) => {
   try {
-    const interview =
-      await Interview.findOne({
-        _id: req.params.id,
-
-        user: req.user.id,
-      });
+    const interview = await Interview.findOne({
+      _id: req.params.id,
+      user: req.user.id,
+    });
 
     if (!interview) {
       return res.status(404).json({
-        message:
-          "Interview not found",
+        message: "Interview not found",
       });
     }
 
+    if (interview.status === "completed") {
+      return res.status(400).json({
+        message: "Interview is already completed",
+      });
+    }
 
     if (
-      interview.status ===
-      "completed"
+      !Array.isArray(interview.questions) ||
+      interview.questions.length === 0
     ) {
       return res.status(400).json({
-        message:
-          "Interview is already completed",
+        message: "No question available. Generate a question first.",
       });
     }
 
+    const index = interview.currentQuestionIndex;
+    const currentQuestion = interview.questions[index];
 
-    if (
-      interview.questions.length ===
-      0
-    ) {
-      return res.status(400).json({
-        message:
-          "No question available",
-      });
-    }
-
-
-    const currentQuestion =
-      interview.questions[
-        interview.currentQuestionIndex
-      ];
+    console.log("SKIP QUESTION DIAGNOSTIC:", {
+      interviewId: interview._id.toString(),
+      currentQuestionIndex: index,
+      questionsLength: interview.questions.length,
+      questionExists: Boolean(currentQuestion),
+    });
 
     if (!currentQuestion) {
       return res.status(400).json({
-        message:
-          "Current question not found",
+        message: "Current question not found",
+        currentQuestionIndex: index,
+        questionsLength: interview.questions.length,
       });
     }
 
-
-    if (
-      currentQuestion.answer
-    ) {
+    if (currentQuestion.answer?.trim()) {
       return res.status(400).json({
-        message:
-          "This question has already been answered",
+        message: "This question has already been answered",
       });
     }
 
-
-    if (
-      currentQuestion.skipped
-    ) {
+    if (currentQuestion.skipped) {
       return res.status(400).json({
-        message:
-          "This question has already been skipped",
+        message: "This question has already been skipped",
       });
     }
 
+    currentQuestion.skipped = true;
+    currentQuestion.answer = "";
+    currentQuestion.score = 0;
+    currentQuestion.feedback = "Question skipped by candidate.";
 
-    // ==================================================
-    // Mark skipped
-    // ==================================================
+    interview.questionsSkipped =
+      (interview.questionsSkipped || 0) + 1;
 
-    currentQuestion.skipped =
-      true;
-
-    currentQuestion.answer =
-      "";
-
-    currentQuestion.score =
-      0;
-
-    currentQuestion.feedback =
-      "Question skipped by candidate.";
-
-
-    // ==================================================
-    // Increase skipped count
-    // ==================================================
-
-    interview.questionsSkipped +=
-      1;
-
-
-    // ==================================================
-    // Move to next question
-    // ==================================================
-
-    interview.currentQuestionIndex +=
-      1;
-
+    interview.currentQuestionIndex = index + 1;
 
     await interview.save();
 
-
     return res.status(200).json({
-      message:
-        "Question skipped successfully",
-
-      question:
-        currentQuestion.question,
-
+      message: "Question skipped successfully",
+      question: currentQuestion.question,
       skipped: true,
-
-      questionsSkipped:
-        interview.questionsSkipped,
-
-      nextQuestionIndex:
-        interview.currentQuestionIndex,
-
-      difficulty:
-        interview.difficulty,
-
-      interviewId:
-        interview._id,
+      questionsSkipped: interview.questionsSkipped,
+      nextQuestionIndex: interview.currentQuestionIndex,
+      difficulty: interview.difficulty,
+      interviewId: interview._id,
     });
   } catch (error) {
-    console.error(
-      "Skip question error:",
-      error
-    );
+    console.error("Skip question error:", error);
 
     return res.status(500).json({
-      message:
-        "Failed to skip question",
+      message: "Failed to skip question",
     });
   }
 };
