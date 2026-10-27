@@ -1,8 +1,11 @@
-
 "use client";
 
 import { useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+
+const API_URL =
+  process.env.NEXT_PUBLIC_API_URL ||
+  "https://groq-backend-8wmu.onrender.com";
 
 export default function ResetPasswordPage() {
   const router = useRouter();
@@ -46,7 +49,7 @@ export default function ResetPasswordPage() {
       setLoading(true);
 
       const response = await fetch(
-        "http://localhost:5000/api/auth/reset-password",
+        `${API_URL}/api/auth/reset-password`,
         {
           method: "POST",
           headers: {
@@ -64,13 +67,17 @@ export default function ResetPasswordPage() {
       }
 
       setSuccess(true);
-      setMessage("Password reset successfully. Please log in with your new password.");
+      setMessage(
+        "Password reset successfully. Please log in with your new password."
+      );
 
-      // Clear any saved login information after a password reset.
       localStorage.removeItem("token");
       localStorage.removeItem("user");
-    } catch {
-      setMessage("Cannot connect to the backend. Please try again.");
+    } catch (error) {
+      console.error("Reset password error:", error);
+      setMessage(
+        "Unable to reach the backend. Please check your connection and try again."
+      );
     } finally {
       setLoading(false);
     }
@@ -144,7 +151,12 @@ export default function ResetPasswordPage() {
             </div>
 
             {message && (
-              <p role="alert" className="text-sm text-red-600">
+              <p
+                role="alert"
+                className={`text-sm ${
+                  success ? "text-green-700" : "text-red-600"
+                }`}
+              >
                 {message}
               </p>
             )}
