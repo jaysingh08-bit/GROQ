@@ -11,10 +11,15 @@ const API =
 type SimulationResult = {
   message?: string;
   score?: number;
-  feedback?: string;
+  feedback?: string | string[];
   evaluation?: string;
   results?: unknown;
-  simulation?: Record<string, unknown>;
+  simulation?: {
+    _id?: string;
+    company?: string;
+    questions?: string[];
+    [key: string]: unknown;
+  };
   [key: string]: unknown;
 };
 
@@ -34,7 +39,7 @@ export default function RecruiterSimulatorPage() {
   async function sendRequest(
     path: string,
     body: Record<string, unknown>
-  ) {
+  ): Promise<SimulationResult> {
     const token = localStorage.getItem("token");
 
     if (!token) {
@@ -67,7 +72,7 @@ export default function RecruiterSimulatorPage() {
       );
     }
 
-    return data;
+    return data as SimulationResult;
   }
 
   async function createSimulation(
@@ -77,6 +82,8 @@ export default function RecruiterSimulatorPage() {
     setLoading(true);
     setError("");
     setResult(null);
+    setQuestions("");
+    setAnswers("");
 
     try {
       const data = await sendRequest("/create", {
@@ -85,6 +92,31 @@ export default function RecruiterSimulatorPage() {
         jobDescription: jobDescription.trim(),
         resumeText: resumeText.trim(),
       });
+
+      const generatedQuestions =
+        data.simulation?.questions;
+
+      if (
+        Array.isArray(generatedQuestions) &&
+        generatedQuestions.every(
+          (question) => typeof question === "string"
+        )
+      ) {
+        setQuestions(generatedQuestions.join("\n"));
+      } else if (Array.isArray(data.questions)) {
+        setQuestions(
+          data.questions
+            .filter(
+              (question): question is string =>
+                typeof question === "string"
+            )
+            .join("\n")
+        );
+      } else {
+        throw new Error(
+          "Simulation was created, but the response did not contain interview questions."
+        );
+      }
 
       setResult(data);
     } catch (err) {
@@ -112,14 +144,15 @@ export default function RecruiterSimulatorPage() {
         .map((question) => question.trim())
         .filter(Boolean);
 
-      const parsedAnswers = answers
-        .split("\n")
-        .map((answer) => answer.trim())
-        .filter(Boolean);
+      const parsedAnswers = answers.split("\n");
 
-      if (parsedQuestions.length !== parsedAnswers.length) {
+      if (
+        parsedQuestions.length === 0 ||
+        parsedQuestions.length !== parsedAnswers.length ||
+        parsedAnswers.some((answer) => !answer.trim())
+      ) {
         throw new Error(
-          "Enter the same number of questions and answers. Each question must have an answer on the same line."
+          `Enter one non-empty answer for each of the ${parsedQuestions.length} questions, keeping each answer on its own line.`
         );
       }
 
@@ -129,7 +162,7 @@ export default function RecruiterSimulatorPage() {
         jobDescription: jobDescription.trim(),
         resumeText: resumeText.trim(),
         questions: parsedQuestions,
-        answers: parsedAnswers,
+        answers: parsedAnswers.map((answer) => answer.trim()),
       });
 
       setResult(data);
@@ -178,7 +211,6 @@ export default function RecruiterSimulatorPage() {
               <label htmlFor="company" className="mb-1 block font-medium">
                 Select Company
               </label>
-
               <select
                 id="company"
                 required
@@ -198,7 +230,6 @@ export default function RecruiterSimulatorPage() {
               <label htmlFor="jobTitle" className="mb-1 block font-medium">
                 Job title
               </label>
-
               <input
                 id="jobTitle"
                 required
@@ -213,7 +244,6 @@ export default function RecruiterSimulatorPage() {
               <label htmlFor="jobDescription" className="mb-1 block font-medium">
                 Job description
               </label>
-
               <textarea
                 id="jobDescription"
                 required
@@ -229,7 +259,6 @@ export default function RecruiterSimulatorPage() {
               <label htmlFor="resumeText" className="mb-1 block font-medium">
                 Resume text (optional)
               </label>
-
               <textarea
                 id="resumeText"
                 rows={4}
@@ -256,7 +285,8 @@ export default function RecruiterSimulatorPage() {
           </h2>
 
           <p className="mt-2 text-sm text-gray-600">
-            Enter one question per line and its corresponding answer on the same line.
+            Your generated questions appear automatically. Enter one answer
+            per line, matching the question on the same line.
           </p>
 
           <form onSubmit={evaluateSimulation} className="mt-5 space-y-4">
@@ -264,14 +294,13 @@ export default function RecruiterSimulatorPage() {
               <label htmlFor="questions" className="mb-1 block font-medium">
                 Interview questions
               </label>
-
               <textarea
                 id="questions"
                 required
-                rows={4}
+                rows={7}
                 value={questions}
                 onChange={(event) => setQuestions(event.target.value)}
-                placeholder={"What is React?\nExplain React hooks."}
+                placeholder="Click Create Simulation to generate questions."
                 className="w-full rounded-lg border border-gray-300 p-3"
               />
             </div>
@@ -280,21 +309,20 @@ export default function RecruiterSimulatorPage() {
               <label htmlFor="answers" className="mb-1 block font-medium">
                 Your answers
               </label>
-
               <textarea
                 id="answers"
                 required
-                rows={4}
+                rows={7}
                 value={answers}
                 onChange={(event) => setAnswers(event.target.value)}
-                placeholder={"React is a JavaScript library...\nHooks let functional components use React features..."}
+                placeholder="Type one answer per line, matching each question."
                 className="w-full rounded-lg border border-gray-300 p-3"
               />
             </div>
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || !questions.trim()}
               className="rounded-lg bg-purple-600 px-5 py-3 font-medium text-white hover:bg-purple-700 disabled:opacity-50"
             >
               {loading ? "Evaluating..." : "Evaluate Answers"}
@@ -320,7 +348,9 @@ export default function RecruiterSimulatorPage() {
               <div className="mt-4">
                 <h3 className="font-semibold">Feedback</h3>
                 <p className="mt-1 whitespace-pre-wrap text-gray-700">
-                  {result.feedback}
+                  {Array.isArray(result.feedback)
+                    ? result.feedback.join("\n")
+                    : result.feedback}
                 </p>
               </div>
             )}
@@ -347,7 +377,6 @@ export default function RecruiterSimulatorPage() {
               <summary className="cursor-pointer font-medium">
                 View complete response
               </summary>
-
               <pre className="mt-3 overflow-x-auto rounded-lg bg-gray-100 p-4 text-sm">
                 {JSON.stringify(result, null, 2)}
               </pre>
